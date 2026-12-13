@@ -1,6 +1,7 @@
 #![no_std]
 #![no_main]
 
+use arrform::{arrform, ArrForm};
 use defmt::info;
 use embassy_executor::Spawner;
 use esp_hal::analog::adc::{AdcConfig, Adc, Attenuation};
@@ -132,17 +133,22 @@ async fn main(spawner: Spawner) -> ! {
 
     display.clear().expect("clear failed");
     draw_text(&mut display, 11, 12, "Ackermann Steering").unwrap();
-    draw_text(&mut display, 42, 28, "δ_{i} = ∠ 8°").unwrap();
-    draw_text(&mut display, 42, 44, "δ_{o} = ∠12°").unwrap();
 
     let mut offset = 0;
+    let max_reading: f32 = 3900.0;
+    let min_reading: f32 = 1965.0;
 
     loop {
-        let pin_value: u16 = nb::block!(adc1.read_oneshot(&mut pin)).unwrap();
-        info!("{}", pin_value);
+        let pin_value: f32 = f32::from(nb::block!(adc1.read_oneshot(&mut pin)).unwrap());
+        let angle = (pin_value-min_reading)*180.0/(max_reading-min_reading).clamp(0.0, 180.0);
+        info!("Treated: {}\nRaw: {}", angle, pin_value);
 
-        async_servo.set_angle(0.0).await;
+        async_servo.set_angle(90.0).await;
+        let ang_str = arrform!(64, "{:.1}°", angle).as_str();
+        concat!("δ_{i} = ∠ ", "wd");
 
+        // draw_text(&mut display, 42, 28, ).unwrap();
+        draw_text(&mut display, 42, 44, "δ_{o} = ∠12°").unwrap();
         // Scrolling name text
         display.fill_solid(&Rectangle::new(Point::new(0, 52), Size::new(128, 16)),BinaryColor::Off).unwrap();
 
