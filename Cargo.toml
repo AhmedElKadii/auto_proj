@@ -36,7 +36,8 @@ nb = "1.1.0"
 oled-i2c = { version = "0.3.0", features = ["embedded-graphics"] }
 embedded-hal = "1.0.0"
 embedded-graphics = "0.8.2"
-u8g2-fonts = "0.9"
+libm = "0.2.16"
+arrform = "0.1.1"
 
 [dev-dependencies]
 embedded-test = { version = "0.7.1", features = [
