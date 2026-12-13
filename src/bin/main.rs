@@ -39,6 +39,7 @@ const WHEELBASE: f32 = 200.0; // front axle to rear axle
 const TRACK: f32 = 150.0; // left wheel to right wheel
 const MAX_STEER_DEG: f32 = 30.0; // steering angle at either end of the pot
 
+const SERVO_SWING_DEG: f32 = 40.0; // servo travel each side of centre, tune this
 const SERVO_DEADBAND_DEG: f32 = 1.0;
 const SCROLL_PERIOD: i32 = 300;
 const NAMES: &str = "Ahmed Salah Anas Mabrouk Yusuf Ghazi Zeyad Tarek";
@@ -164,12 +165,14 @@ async fn main(_spawner: Spawner) -> ! {
         filtered = Some(value);
 
         let angle = ((value - MIN_READING) * 180.0 / (MAX_READING - MIN_READING))
-                    .clamp(0.0, 180.0);
+            .clamp(0.0, 180.0);
 
-        if libm::fabsf(angle - servo_target) >= SERVO_DEADBAND_DEG {
-            servo_target = angle;
+        // Map pot 0..180 to the linkage's travel around 90 deg
+        let command = 90.0 + (angle - 90.0) / 90.0 * SERVO_SWING_DEG;
+        if libm::fabsf(command - servo_target) >= SERVO_DEADBAND_DEG {
+            servo_target = command;
             servo.set_angle(servo_target);
-            info!("raw: {}, angle: {}", raw, angle);
+            info!("raw: {}, angle: {}, servo: {}", raw, angle, command);
         }
 
         // 90 deg on the potentio is straight
@@ -183,12 +186,12 @@ async fn main(_spawner: Spawner) -> ! {
             "-"
         };
 
-        // Redraw everything below the title
-        display.fill_solid(
-            &Rectangle::new(Point::new(0, 12), Size::new(128, 52)),
-            BinaryColor::Off,
-        )
-        .unwrap();
+        display
+            .fill_solid(
+                &Rectangle::new(Point::new(0, 12), Size::new(128, 52)),
+                BinaryColor::Off,
+            )
+            .unwrap();
 
         let pot_text = arrform!(64, "Pot: {:.0}°  {}", angle, direction);
         draw_text(&mut display, 4, 22, pot_text.as_str()).unwrap();
